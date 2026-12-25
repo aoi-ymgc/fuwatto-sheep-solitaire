@@ -1,6 +1,7 @@
+import { beforeDraw, bindTable, moveStack, dropAt, feedback, describeHint, celebrate } from "../../js/table.js";
 import { formatTime } from "./rules.js";
 import { FREECELL_DIFFICULTIES, FreeCellSolitaire } from "./freecell.js";
-import { FREECELL_GAME_KEY, createAudioToggleSequence, loadJSON, noteFreecellClear, noteFreecellPlay, removeStored, saveJSON } from "../../js/storage.js";
+import { FREECELL_GAME_KEY, createAudioToggleSequence, loadJSON, noteFreecellClear, noteFreecellPlay, removeStored, savePosition } from "../../js/storage.js";
 import { sound } from "../../js/sound.js";
 import { preloadCards } from "../../js/cards.js";
 import { cleanRankingName, createAnonymousRankingName, fetchRankings, getRankingName, saveRankingName, submitRanking } from "../../js/rankings.js";
@@ -34,8 +35,11 @@ function difficultyLabel(difficulty) {
   return FREECELL_DIFFICULTIES?.[difficulty]?.label || "STANDARD";
 }
 function resetAudioToggleSequence() { audioToggleSequence.reset(); }
-function announce(message) { ui.announcement.textContent = message; }
-function saveGame() { saveJSON(FREECELL_GAME_KEY, game.serialize()); }
+function announce(message) {
+  if (/ありません|置けません|戻りました|使い切り/.test(message)) feedback(message);
+  else ui.announcement.textContent = message;
+}
+function saveGame() { savePosition(FREECELL_GAME_KEY, state); }
 function sourceFromCard(card) {
   const { zone, pile, cardIndex } = card.dataset;
   return { type: zone, pile: Number(pile), ...(zone === "tableau" ? { cardIndex: Number(cardIndex) } : {}) };
@@ -90,6 +94,7 @@ function render(nextState, meta = {}) {
   state = nextState;
   ui.time.textContent = formatTime(state.elapsedTime);
   if (meta.action === "tick") return;
+  const finishDraw = beforeDraw(meta);
   ui.moves.textContent = String(state.moves);
   ui.score.textContent = String(state.score);
   ui.streak.hidden = !state.clearStreak;
@@ -101,10 +106,11 @@ function render(nextState, meta = {}) {
   state.tableau.forEach(renderTableau);
   if (meta.stuck && !ui.stuck.open) ui.stuck.showModal();
   if ((meta.autoCompleteReady || game?.isAutoCompleteReady?.()) && !autoCompleting && state.gameStatus === "playing") startAutoCompletion();
+  finishDraw();
 }
 function playForAction({ action, state: actionState, target }) {
   if (action !== "tick") lastHintKey = "";
-  if (action !== "tick" && action !== "new-game" && actionState?.playRecorded && !playRecorded) { noteFreecellPlay(); playRecorded = true; }
+  if (action !== "load" && action !== "tick" && action !== "new-game" && actionState?.playRecorded && !playRecorded) { noteFreecellPlay(); playRecorded = true; }
   if (action === "move") sound[target?.type === "foundation" ? "foundation" : "card"]();
   else if (action === "new-game") sound.click();
   if (action !== "tick" && action !== "new-game" && actionState?.gameStatus !== "completed") saveGame();
@@ -148,21 +154,8 @@ function handleCardClick(event) {
   showTargets(source);
   if (!game.getValidTargets(source).length) announce("このカードを置ける場所はありません");
 }
-function makeDragProxy(source) {
-  const cards = game.sourceCards(source);
-  const proxy = document.createElement("div");
-  proxy.className = "freecell-drag-proxy";
-  cards.forEach((card, index) => {
-    const item = document.createElement("div");
-    item.className = "freecell-drag-proxy__card";
-    item.style.backgroundImage = `url("${card.image}")`;
-    item.style.top = `calc(${index} * var(--drag-step))`;
-    proxy.append(item);
-  });
-  document.body.append(proxy);
-  return proxy;
-}
 function startDrag(event) {
+  if (!event.isPrimary || drag) return;
   resetAudioToggleSequence();
   if (autoCompleting) return;
   if (event.button !== undefined && event.button !== 0) return;
@@ -179,40 +172,38 @@ function moveDrag(event) {
   if (!drag.moved && Math.hypot(event.clientX - drag.origin.x, event.clientY - drag.origin.y) < 8) return;
   if (!drag.moved) {
     drag.moved = true;
-    drag.proxy = makeDragProxy(drag.source);
-    drag.card.classList.add("is-dragging");
-    game.getValidTargets(drag.source).forEach((target) => pileForTarget(target)?.classList.add("is-drop-target"));
-    document.body.classList.add("is-dragging-card");
+    clearSelection();
+    game.getValidTargets(drag.source).forEach(target => pileForTarget(target).classList.add("is-drop-target"));
   }
-  drag.proxy.style.left = `${event.clientX - 24}px`;
-  drag.proxy.style.top = `${event.clientY - 28}px`;
+  moveStack(drag,event);
   event.preventDefault();
 }
 function endDrag(event) {
   const active = drag;
   if (!active || event.pointerId !== active.pointerId) return;
+  for (const name of ["pointerup","pointercancel"]) active.card.removeEventListener(name,endDrag);
   active.card.removeEventListener("pointermove", moveDrag);
-  active.card.classList.remove("is-dragging");
-  active.proxy?.remove();
-  document.body.classList.remove("is-dragging-card");
-  document.querySelectorAll(".is-drop-target").forEach((node) => node.classList.remove("is-drop-target"));
   drag = null;
-  if (!active.moved || event.type === "pointercancel") return;
+  if (!active.moved) return;
+  active.card.classList.remove("is-dragging");
+  document.body.classList.remove("is-dragging-card");
+  const target = event.type === "pointerup" ? targetFromElement(dropAt(event)) : null;
+  document.querySelectorAll(".is-drop-target").forEach(node => node.classList.remove("is-drop-target"));
   suppressNextCardClick = true;
-  window.setTimeout(() => { suppressNextCardClick = false; }, 250);
-  const target = targetFromElement(document.elementFromPoint(event.clientX, event.clientY));
+  window.setTimeout(() => { suppressNextCardClick = false; }, 0);
   if (!target || !tryMove(active.source, target)) announce("カードは元の位置に戻りました");
+  active.proxy?.remove();
 }
 function showHint() {
   resetAudioToggleSequence();
   if (autoCompleting) return;
   const hint = game.getHint();
-  if (!hint) { ui.message.textContent = "いま移動できるカードはありません。"; return; }
+  if (!hint) { feedback("いま移動できるカードはありません。"); return; }
   const key = `${hint.cardId}:${hint.target?.type || ""}:${hint.target?.pile ?? ""}`;
-  if (key === lastHintKey) { ui.message.textContent = "表示中のヒントを試してみてください。"; return; }
+  if (key === lastHintKey) { feedback(describeHint(hint)); return; }
   lastHintKey = key;
   document.querySelectorAll(".is-hinted").forEach((node) => node.classList.remove("is-hinted"));
-  ui.message.textContent = `ヒント：${hint.text}`;
+  feedback(describeHint(hint));
   document.querySelector(`[data-card-id='${hint.cardId}']`)?.classList.add("is-hinted");
   if (hint.target) pileForTarget(hint.target)?.classList.add("is-hinted");
 }
@@ -229,6 +220,7 @@ function complete(result) {
   awaitingContinuation = true;
   ui.rankingContinue.hidden = true;
   ui.clear.showModal();
+  celebrate(ui.clear);
 }
 function fillRankingRows(entries) {
   ui.rankingList.replaceChildren();
@@ -238,7 +230,7 @@ function fillRankingRows(entries) {
 async function loadRankings() {
   ui.rankingMessage.textContent = "読み込み中…";
   ui.rankingList.replaceChildren();
-  try { const entries = await fetchRankings(RANKING_GAME, RANKING_DIFFICULTY); fillRankingRows(entries); ui.rankingMessage.textContent = `上位${entries.length}件を表示しています。`; }
+  try { const entries = await fetchRankings(RANKING_GAME, RANKING_DIFFICULTY); fillRankingRows(entries); ui.rankingMessage.textContent = entries.length ? `上位${entries.length}件を表示しています。` : ""; }
   catch (error) { ui.rankingMessage.textContent = error.message || "ランキングを読み込めませんでした。"; }
 }
 function openRankingEntry() {
@@ -315,7 +307,6 @@ function wireUI() {
   }));
   ui.undo.addEventListener("click", () => { resetAudioToggleSequence(); stopAutoCompletion(); clearSelection(); if (game.undo()) { sound.click(); saveGame(); } });
   ui.hint.addEventListener("click", showHint);
-  ui.sound.addEventListener("click", () => { audioToggleSequence.recordToggle(); const on = sound.toggle(); ui.sound.textContent = `音 ${on ? "ON" : "OFF"}`; });
   $("#new-game-button").addEventListener("click", () => { if (state.moves || state.gameStatus === "playing") ui.confirm.showModal(); else startNewGame(); });
   ui.confirm.addEventListener("close", () => { if (ui.confirm.returnValue === "confirm") startNewGame(); });
   $("#menu-button").addEventListener("click", () => ui.menu.showModal());
@@ -332,14 +323,18 @@ function wireUI() {
   ui.clear.addEventListener("close", () => { if (ui.clear.returnValue === "new-game") continueAfterClear(); });
   $("#stuck-undo").addEventListener("click", () => { resetAudioToggleSequence(); ui.stuck.close(); game.undo(); });
   ui.stuck.addEventListener("close", () => { if (ui.stuck.returnValue === "new-game") startNewGame(); });
-  document.querySelectorAll("a[href='../../']").forEach((link) => link.addEventListener("click", () => { resetAudioToggleSequence(); removeStored(FREECELL_GAME_KEY); }));
 }
 
 game = new FreeCellSolitaire({ onChange: render, onComplete: complete, onAction: playForAction });
 const saved = loadJSON(FREECELL_GAME_KEY, null);
-if (saved && game.loadState(saved)) playRecorded = Boolean(saved.playRecorded);
-else render(game.getState());
+if (saved && saved.gameStatus !== "completed" && game.loadState(saved)) playRecorded = Boolean(saved.playRecorded);
+
 wireUI();
+bindTable({
+  soundToggle: () => audioToggleSequence.recordToggle(),
+  save: () => { if (state.gameStatus === "playing") saveGame(); },
+  intro: "左上の空きセルに、カードを1枚ずつ置けるよ。"
+});
 const preload = () => preloadCards([...state.freeCells.filter(Boolean), ...state.tableau.flat(), ...state.foundations.flat()]);
 if ("requestIdleCallback" in window) window.requestIdleCallback(preload, { timeout: 1800 });
 else window.setTimeout(preload, 400);

@@ -1,3 +1,4 @@
+import { savedUndo } from "../../js/storage.js";
 import { createCard, RANKS } from "../../js/cards.js";
 import { shuffle } from "../../js/deck.js";
 import { canPlaceOnTableau, hasCompleteTail, isMovableRun, isSpiderComplete } from "./rules.js";
@@ -294,7 +295,7 @@ export class SpiderSolitaire {
   loadState(saved) {
     if (!SpiderSolitaire.isValidSavedState(saved)) return false;
     this.stopTimer();
-    this.state = { ...clone(saved), history: [] };
+    this.state = { ...clone(saved), history: savedUndo(saved, SpiderSolitaire.isValidSavedState) };
     this.difficulty = SPIDER_DIFFICULTIES[this.state.difficulty] ? this.state.difficulty : "one";
     this.state.difficulty ??= this.difficulty;
     this.state.suitCount ??= SPIDER_DIFFICULTIES[this.difficulty].suitCount;

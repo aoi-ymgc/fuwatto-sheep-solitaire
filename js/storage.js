@@ -100,3 +100,18 @@ export function noteFreecellClear({ elapsedTime, moves, score }) {
   saveJSON(FREECELL_RECORD_KEY, records);
   return records;
 }
+
+// Bound the storage cost on phones, including the 104-card Spider deck.
+const UNDO_LIMIT = 5;
+export function savePosition(key, state) {
+  const {history, ...current} = state;
+  return saveJSON(key, {...current, history: history.slice(-UNDO_LIMIT)}) || saveJSON(key, current);
+}
+
+export function savedUndo(state, valid) {
+  if (!Array.isArray(state.history)) return [];
+  const snapshots = state.history.slice(-UNDO_LIMIT);
+  try {
+    return snapshots.every(s => !s.history && valid(s)) ? snapshots : [];
+  } catch { return []; }
+}

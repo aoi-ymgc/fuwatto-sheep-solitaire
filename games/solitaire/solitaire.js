@@ -1,5 +1,5 @@
 import { createKlondikeDeck } from "../../js/deck.js";
-import { loadJSON, noteSolitaireClear, noteSolitairePlay, removeStored, saveJSON, SOLITAIRE_GAME_KEY } from "../../js/storage.js";
+import { loadJSON, noteSolitaireClear, noteSolitairePlay, removeStored, savedUndo, savePosition, SOLITAIRE_GAME_KEY } from "../../js/storage.js";
 import { canPlaceOnFoundation, canPlaceOnTableau, findFoundationTarget, isFoundationComplete, isValidTableauRun } from "./rules.js";
 
 export const SCORE = Object.freeze({
@@ -362,14 +362,14 @@ export class KlondikeSolitaire {
     return true;
   }
 
-  save(key = SOLITAIRE_GAME_KEY) { return saveJSON(key, this.capture()); }
+  save(key = SOLITAIRE_GAME_KEY) { return savePosition(key, this.state); }
   clearSavedGame(key = SOLITAIRE_GAME_KEY) { removeStored(key); }
 
   load(key = SOLITAIRE_GAME_KEY) {
     const saved = loadJSON(key, null);
-    if (!KlondikeSolitaire.isValidSavedState(saved)) return false;
+    if (!KlondikeSolitaire.isValidSavedState(saved) || saved.gameStatus === "completed") return false;
     this.stopTimer();
-    this.state = { ...saved, history: [] };
+    this.state = { ...saved, history: savedUndo(saved, KlondikeSolitaire.isValidSavedState) };
     this.difficulty = DIFFICULTIES[this.state.difficulty] ? this.state.difficulty : "easy";
     this.state.difficulty ??= this.difficulty;
     this.state.drawCount ??= DIFFICULTIES[this.difficulty].drawCount;

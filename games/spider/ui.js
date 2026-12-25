@@ -1,6 +1,7 @@
+import { beforeDraw, bindTable, moveStack, dropAt, feedback, describeHint, celebrate } from "../../js/table.js";
 import { formatTime } from "./rules.js";
 import { SPIDER_DIFFICULTIES, SpiderSolitaire } from "./spider.js";
-import { SPIDER_GAME_KEY, createAudioToggleSequence, loadJSON, noteSpiderClear, noteSpiderPlay, removeStored, saveJSON } from "../../js/storage.js";
+import { SPIDER_GAME_KEY, createAudioToggleSequence, loadJSON, noteSpiderClear, noteSpiderPlay, removeStored, savePosition } from "../../js/storage.js";
 import { sound } from "../../js/sound.js";
 import { preloadCards } from "../../js/cards.js";
 import { cleanRankingName, createAnonymousRankingName, fetchRankings, getRankingName, saveRankingName, submitRanking } from "../../js/rankings.js";
@@ -59,7 +60,7 @@ function createCard(card, pile, cardIndex) {
   node.dataset.cardId = card.id;
   node.style.top = topStyle(state.tableau[pile], cardIndex);
   node.style.zIndex = String(cardIndex + 1);
-  node.style.backgroundImage = `url("${card.faceUp ? card.image : "../../assets/card-back.svg"}")`;
+  node.style.backgroundImage = `url("${card.faceUp ? card.image : "../../assets/back.svg"}")`;
   node.setAttribute("aria-label", card.faceUp ? card.label : "裏向きのカード");
   node.disabled = !card.faceUp;
   if (card.faceUp) {
@@ -81,6 +82,7 @@ function render(nextState, meta = {}) {
   state = nextState;
   ui.time.textContent = formatTime(state.elapsedTime);
   if (meta.action === "tick") return;
+  const finishDraw = beforeDraw(meta);
   ui.moves.textContent = String(state.moves);
   ui.score.textContent = String(state.score);
   ui.streak.hidden = !state.clearStreak;
@@ -100,12 +102,16 @@ function render(nextState, meta = {}) {
   state.tableau.forEach((pile, pileIndex) => renderPile(piles.tableau[pileIndex], pile, pileIndex));
   if (meta.stuck && !ui.stuck.open) ui.stuck.showModal();
   if (meta.removed?.length) ui.message.textContent = `${meta.removed.length}組完成しました！`;
+  finishDraw();
 }
-function announce(message) { ui.announcement.textContent = message; }
-function saveGame() { saveJSON(SPIDER_GAME_KEY, game.serialize()); }
+function announce(message) {
+  if (/ありません|置けません|戻りました|使い切り/.test(message)) feedback(message);
+  else ui.announcement.textContent = message;
+}
+function saveGame() { savePosition(SPIDER_GAME_KEY, state); }
 function playForAction({ action, state: actionState, removed }) {
   if (action !== "tick") lastHintKey = "";
-  if (action !== "new-game" && action !== "tick" && actionState.playRecorded && !playRecorded) { noteSpiderPlay(); playRecorded = true; }
+  if (action !== "load" && action !== "new-game" && action !== "tick" && actionState.playRecorded && !playRecorded) { noteSpiderPlay(); playRecorded = true; }
   if (action === "stock") sound.stock();
   else if (action === "move") { removed?.length ? sound.foundation() : sound.card(); }
   else if (action === "new-game") sound.click();
@@ -123,6 +129,7 @@ function complete(result) {
   awaitingContinuation = true;
   ui.rankingContinue.hidden = true;
   ui.clear.showModal();
+  celebrate(ui.clear);
 }
 function fillRankingRows(entries) {
   ui.rankingList.replaceChildren();
@@ -145,7 +152,7 @@ async function loadRankings() {
   try {
     const entries = await fetchRankings(RANKING_GAME, ui.rankingDifficulty.value);
     fillRankingRows(entries);
-    ui.rankingMessage.textContent = `上位${entries.length}件を表示しています。`;
+    ui.rankingMessage.textContent = entries.length ? `上位${entries.length}件を表示しています。` : "";
   } catch (error) { ui.rankingMessage.textContent = error.message || "ランキングを読み込めませんでした。"; }
 }
 function openRankingEntry() {
@@ -215,22 +222,8 @@ function handleCardClick(event) {
   showTargets(source);
   if (!game.getValidTargets(source).length) announce("このカードを置ける場所はありません");
 }
-function makeDragProxy(source) {
-  const cards = game.sourceCards(source);
-  const proxy = document.createElement("div");
-  proxy.className = "spider-drag-proxy";
-  proxy.style.setProperty("--count", String(cards.length));
-  cards.forEach((card, index) => {
-    const item = document.createElement("div");
-    item.className = "spider-drag-proxy__card";
-    item.style.backgroundImage = `url("${card.image}")`;
-    item.style.top = `calc(${index} * var(--drag-step))`;
-    proxy.append(item);
-  });
-  document.body.append(proxy);
-  return proxy;
-}
 function startDrag(event) {
+  if (!event.isPrimary || drag) return;
   resetAudioToggleSequence();
   if (event.button !== undefined && event.button !== 0) return;
   const source = sourceFromCard(event.currentTarget);
@@ -247,39 +240,37 @@ function moveDrag(event) {
   if (!drag.moved && distance < 8) return;
   if (!drag.moved) {
     drag.moved = true;
-    drag.proxy = makeDragProxy(drag.source);
-    drag.card.classList.add("is-dragging");
-    game.getValidTargets(drag.source).forEach((target) => piles.tableau[target.pile].classList.add("is-drop-target"));
-    document.body.classList.add("is-dragging-card");
+    clearSelection();
+    game.getValidTargets(drag.source).forEach(target => piles.tableau[target.pile].classList.add("is-drop-target"));
   }
-  drag.proxy.style.left = `${event.clientX - 24}px`;
-  drag.proxy.style.top = `${event.clientY - 28}px`;
+  moveStack(drag,event);
   event.preventDefault();
 }
 function endDrag(event) {
   const active = drag;
   if (!active || event.pointerId !== active.pointerId) return;
+  for (const name of ["pointerup","pointercancel"]) active.card.removeEventListener(name,endDrag);
   active.card.removeEventListener("pointermove", moveDrag);
-  active.card.classList.remove("is-dragging");
-  active.proxy?.remove();
-  document.body.classList.remove("is-dragging-card");
   drag = null;
-  document.querySelectorAll(".is-drop-target").forEach((node) => node.classList.remove("is-drop-target"));
-  if (!active.moved || event.type === "pointercancel") return;
+  if (!active.moved) return;
+  active.card.classList.remove("is-dragging");
+  document.body.classList.remove("is-dragging-card");
+  const target = event.type === "pointerup" ? targetFromElement(dropAt(event)) : null;
+  document.querySelectorAll(".is-drop-target").forEach(node => node.classList.remove("is-drop-target"));
   suppressNextCardClick = true;
-  window.setTimeout(() => { suppressNextCardClick = false; }, 250);
-  const target = targetFromElement(document.elementFromPoint(event.clientX, event.clientY));
+  window.setTimeout(() => { suppressNextCardClick = false; }, 0);
   if (!target || !tryMove(active.source, target)) announce("カードは元の位置に戻りました");
+  active.proxy?.remove();
 }
 function showHint() {
   resetAudioToggleSequence();
   const hint = game.getHint();
-  if (!hint) { ui.message.textContent = "いま移動できるカードはありません。"; return; }
+  if (!hint) { feedback("いま移動できるカードはありません。"); return; }
   const key = hint.type === "stock" ? "stock" : `${hint.cardId}:${hint.target.pile}`;
-  if (key === lastHintKey) { ui.message.textContent = "表示中のヒントを試してみてください。"; return; }
+  if (key === lastHintKey) { feedback(describeHint(hint)); return; }
   lastHintKey = key;
   document.querySelectorAll(".is-hinted").forEach((node) => node.classList.remove("is-hinted"));
-  ui.message.textContent = `ヒント：${hint.text}`;
+  feedback(describeHint(hint));
   if (hint.type === "stock") { piles.stock.classList.add("is-hinted"); return; }
   document.querySelector(`[data-card-id='${hint.cardId}']`)?.classList.add("is-hinted");
   piles.tableau[hint.target.pile].classList.add("is-hinted");
@@ -314,14 +305,13 @@ function stockUnavailableMessage() {
   return state.tableau.some((pile) => pile.length === 0) ? "空の列を埋めてから山札を配ってください" : "山札はありません";
 }
 function wireUI() {
-  piles.stock.addEventListener("click", () => { resetAudioToggleSequence(); if (!game.dealStock()) { sound.invalid(); announce(stockUnavailableMessage()); } });
+  piles.stock.addEventListener("click", () => { resetAudioToggleSequence(); clearSelection(); if (!game.dealStock()) { sound.invalid(); announce(stockUnavailableMessage()); } });
   piles.tableau.forEach((pile) => pile.addEventListener("click", (event) => {
     if (event.target.closest(".spider-card") || !selected) return;
     if (tryMove(selected, { type: "tableau", pile: Number(pile.dataset.pile) })) announce("空いた列へカードを移動しました");
   }));
   ui.undo.addEventListener("click", () => { resetAudioToggleSequence(); clearSelection(); if (game.undo()) { sound.click(); saveGame(); } });
   ui.hint.addEventListener("click", showHint);
-  ui.sound.addEventListener("click", () => { audioToggleSequence.recordToggle(); const on = sound.toggle(); ui.sound.textContent = `音 ${on ? "ON" : "OFF"}`; });
   $("#new-game-button").addEventListener("click", () => { if (state.moves || state.gameStatus === "playing") ui.confirm.showModal(); else startNewGame(); });
   ui.confirm.addEventListener("close", () => { if (ui.confirm.returnValue === "confirm") startNewGame(); });
   $("#menu-button").addEventListener("click", () => ui.menu.showModal());
@@ -347,14 +337,18 @@ function wireUI() {
   ui.clear.addEventListener("close", () => { if (ui.clear.returnValue === "new-game") continueAfterClear(); });
   $("#stuck-undo").addEventListener("click", () => { resetAudioToggleSequence(); ui.stuck.close(); game.undo(); });
   ui.stuck.addEventListener("close", () => { if (ui.stuck.returnValue === "new-game") startNewGame(); });
-  document.querySelectorAll("a[href='../../']").forEach((link) => link.addEventListener("click", () => { resetAudioToggleSequence(); removeStored(SPIDER_GAME_KEY); }));
 }
 
 game = new SpiderSolitaire({ onChange: render, onComplete: complete, onAction: playForAction });
 const saved = loadJSON(SPIDER_GAME_KEY, null);
-if (saved && game.loadState(saved)) playRecorded = Boolean(saved.playRecorded);
-else render(game.getState());
+if (saved && saved.gameStatus !== "completed" && game.loadState(saved)) playRecorded = Boolean(saved.playRecorded);
+
 wireUI();
+bindTable({
+  soundToggle: () => audioToggleSequence.recordToggle(),
+  save: () => { if (state.gameStatus === "playing") saveGame(); },
+  intro: "動かすカード、置きたい列の順にタップしてね。"
+});
 
 const preload = () => preloadCards([...state.stock, ...state.tableau.flat(), ...state.completed.flat()]);
 if ("requestIdleCallback" in window) window.requestIdleCallback(preload, { timeout: 1800 });

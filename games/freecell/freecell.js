@@ -1,3 +1,4 @@
+import { savedUndo } from "../../js/storage.js";
 import { createStandardDeck } from "../../js/cards.js";
 import { shuffle } from "../../js/deck.js";
 import {
@@ -328,7 +329,7 @@ export class FreeCellSolitaire {
   loadState(saved) {
     if (!FreeCellSolitaire.isValidSavedState(saved)) return false;
     this.stopTimer();
-    this.state = { ...clone(saved), history: [] };
+    this.state = { ...clone(saved), history: savedUndo(saved, FreeCellSolitaire.isValidSavedState) };
     this.state.score = Number.isFinite(this.state.score) ? this.state.score : 0;
     this.state.moves = Number.isInteger(this.state.moves) ? this.state.moves : 0;
     this.state.elapsedTime = Number.isInteger(this.state.elapsedTime) ? this.state.elapsedTime : 0;

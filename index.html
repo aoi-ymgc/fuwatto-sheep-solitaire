@@ -4,51 +4,77 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="ふわっとひつじのオリジナルトランプで遊ぶカードゲーム" />
-    <title>FUWATTO CARD GAMES</title>
+    <title>ふわっとひつじのトランプ広場</title>
     <link rel="stylesheet" href="./css/reset.css" />
     <link rel="stylesheet" href="./css/global.css" />
+    <meta name="theme-color" content="#91d8ff">
+    <link rel="icon" href="./assets/characters/sheep_1.png">
+    <link rel="preload" href="./assets/zen.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="./css/meadow.css">
   </head>
   <body class="lobby-page">
-    <main class="lobby-shell">
-      <section class="lobby-hero" aria-labelledby="site-title">
-        <div class="lobby-hero__copy">
-          <p class="eyebrow">FUWATTO SHEEP PRESENTS</p>
-          <h1 id="site-title">CARD GAMES</h1>
-          <p class="lobby-lead">ふわっとひつじと、<br />今日の一局をゆっくりと。</p>
-          <p class="lobby-note">ふわっとひつじと仲間たちの、小さなカードゲーム集。</p>
-        </div>
-        <div class="lobby-hero__art" aria-hidden="true">
-          <img class="hero-card hero-card--front" src="./assets/card-images/H_K.webp" alt="" width="480" height="720" />
-          <img class="hero-sheep" src="./assets/characters/sheep_1.png" alt="" width="420" height="500" />
-        </div>
-      </section>
-      <section class="game-list" aria-label="ゲーム一覧">
-        <article class="game-tile game-tile--active">
-          <p class="game-tile__number">01</p>
-          <h2>SOLITAIRE</h2>
-          <p>クロンダイク</p>
-          <div class="game-tile__actions">
-            <a class="button button--primary" href="./games/solitaire/">PLAY <span aria-hidden="true">→</span></a>
-            <button class="button button--secondary" type="button" data-how-to="solitaire">遊び方</button>
-            <button class="button button--secondary" type="button" data-ranking-game="solitaire">ランキング</button>
-          </div>
+    <nav class="tools" aria-label="広場のメニュー">
+      <button id="album" type="button" ><svg class="ico book" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>カード図鑑</button>
+      <button id="records" type="button" ><svg class="ico stats" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20v-8h4v8zm6 0V4h4v16zm6 0V9h4v11z"/></svg>記録</button>
+      <button type="button" data-ranking-game="solitaire"><svg class="ico cup" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v5c0 10-12 10-12 0zm0 2H2q0 7 6 7m10-7h4q0 7-6 7m-4 3v5m-5 1h10"/></svg>ランキング</button>
+      <button id="sound-button" type="button" aria-label="効果音を切り替える"><svg class="ico sound" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zm13-1q4 4 0 8m3-11q6 7 0 14"/></svg><svg class="ico off" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zm13 0 6 6m0-6-6 6"/></svg></button>
+    </nav>
+    <main class="lobby">
+      <h1><span>ふわっとひつじの</span><strong><i>ト</i><i>ラ</i><i>ン</i><i>プ</i><i>広</i><i>場</i></strong></h1>
+      <section class="deck" aria-label="ゲームを選ぶ">
+        <article class="choice solitaire">
+          <a href="./games/solitaire/" data-game="solitaire">
+            <span class="corner" aria-hidden="true">A<b>♥</b></span>
+            <span class="star" aria-hidden="true">✦</span>
+            <img src="./assets/characters/sheep_1.png" alt="" draggable="false">
+            <h2>クロンダイク</h2>
+            <p>赤と黒を交互に重ねよう</p>
+            <span class="play"><span>あそぶ</span><svg class="ico arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></span>
+          </a>
+          <button data-how-to="solitaire" aria-label="クロンダイクの遊び方"><svg class="ico help" aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3q-1 .5-1 2m0 3v.1"/></svg>遊び方</button>
         </article>
-        <article class="game-tile game-tile--active">
-          <img class="game-tile__character" src="./assets/characters/wolf_1.png" alt="" width="180" height="180" loading="lazy" /><p class="game-tile__number">02</p><h2>SPIDER</h2><p>スパイダー</p><div class="game-tile__actions"><a class="button button--primary" href="./games/spider/">PLAY <span aria-hidden="true">→</span></a><button class="button button--secondary" type="button" data-how-to="spider">遊び方</button><button class="button button--secondary" type="button" data-ranking-game="spider">ランキング</button></div>
+        <article class="choice spider">
+          <a href="./games/spider/" data-game="spider">
+            <span class="corner" aria-hidden="true">A<b>♠</b></span>
+            <span class="star" aria-hidden="true">✦</span>
+            <img src="./assets/characters/wolf_1.png" alt="" draggable="false">
+            <h2>スパイダー</h2>
+            <p>同じマークで K から A へ</p>
+            <span class="play"><span>あそぶ</span><svg class="ico arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></span>
+          </a>
+          <button data-how-to="spider" aria-label="スパイダーの遊び方"><svg class="ico help" aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3q-1 .5-1 2m0 3v.1"/></svg>遊び方</button>
         </article>
-        <article class="game-tile game-tile--active">
-          <img class="game-tile__character" src="./assets/characters/penguin_1.png" alt="" width="180" height="180" loading="lazy" />
-          <p class="game-tile__number">03</p>
-          <h2>FREECELL</h2>
-          <p>フリーセル</p>
-          <div class="game-tile__actions">
-            <a class="button button--primary" href="./games/freecell/">PLAY <span aria-hidden="true">→</span></a>
-            <button class="button button--secondary" type="button" data-how-to="freecell">遊び方</button>
-            <button class="button button--secondary" type="button" data-ranking-game="freecell">ランキング</button>
-          </div>
+        <article class="choice freecell">
+          <a href="./games/freecell/" data-game="freecell">
+            <span class="corner" aria-hidden="true">A<b>♣</b></span>
+            <span class="star" aria-hidden="true">✦</span>
+            <img src="./assets/characters/penguin_1.png" alt="" draggable="false">
+            <h2>フリーセル</h2>
+            <p>空きマスを使って並べよう</p>
+            <span class="play"><span>あそぶ</span><svg class="ico arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></span>
+          </a>
+          <button data-how-to="freecell" aria-label="フリーセルの遊び方"><svg class="ico help" aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3q-1 .5-1 2m0 3v.1"/></svg>遊び方</button>
         </article>
       </section>
     </main>
+    <dialog id="gallery" aria-labelledby="gallery-title">
+      <form method="dialog"><button class="modal-close" aria-label="閉じる">×</button>
+        <h2 id="gallery-title">カード図鑑</h2>
+        <div id="suits"></div>
+        <div class="viewer">
+          <button type="button" id="prev" aria-label="前のカード">‹</button>
+          <img id="portrait" draggable="false" width="480" height="720" alt="">
+          <button type="button" id="next" aria-label="次のカード">›</button>
+        </div>
+        <p id="position" aria-live="polite"></p>
+      </form>
+    </dialog>
+    <dialog id="journal" aria-labelledby="journal-title">
+      <form method="dialog"><button class="modal-close" aria-label="閉じる">×</button>
+        <h2 id="journal-title">この端末の記録</h2>
+        <div id="results"></div>
+      </form>
+    </dialog>
     <dialog id="how-to-modal" class="lobby-modal">
       <form method="dialog">
         <button class="modal-close" value="close" aria-label="遊び方を閉じる">×</button>

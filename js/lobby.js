@@ -1,3 +1,4 @@
+import { showExample } from "./guide.js";
 import { fetchRankings } from "./rankings.js";
 
 const $ = (selector) => document.querySelector(selector);
@@ -65,7 +66,7 @@ async function loadRankings() {
   try {
     const entries = await fetchRankings(rankingGame.value, rankingDifficulty.value);
     fillRows(entries);
-    rankingMessage.textContent = `上位${entries.length}件を表示しています。`;
+    rankingMessage.textContent = entries.length ? `上位${entries.length}件を表示しています。` : "";
   } catch (error) {
     rankingMessage.textContent = error.message || "ランキングを読み込めませんでした。";
   }
@@ -80,6 +81,7 @@ document.querySelectorAll("[data-how-to]").forEach((button) => button.addEventLi
     item.textContent = point;
     return item;
   }));
+  showExample(howTo,button.dataset.howTo);
   howTo.showModal();
 }));
 document.querySelectorAll("[data-ranking-game]").forEach((button) => button.addEventListener("click", () => {
@@ -91,3 +93,86 @@ document.querySelectorAll("[data-ranking-game]").forEach((button) => button.addE
 rankingGame.addEventListener("change", () => { updateDifficultyOptions(); loadRankings(); });
 rankingDifficulty.addEventListener("change", loadRankings);
 $("#ranking-refresh").addEventListener("click", loadRankings);
+
+import { createStandardDeck } from "./cards.js";
+import { bindSound, sound } from "./sound.js";
+import { loadJSON, getSolitaireRecords, getSpiderRecords, getFreecellRecords } from "./storage.js";
+
+bindSound($("#sound-button"));
+const games = [...document.querySelectorAll("[data-game]")];
+function refreshLinks() {
+  for (const link of games) {
+    const saved = loadJSON("fuwatto-sheep-" + link.dataset.game + "-game-v1");
+    const resume = saved?.gameStatus === "playing" && saved?.moves > 0;
+    link.querySelector(".play span").textContent = resume ? "つづきから" : "あそぶ";
+    link.classList.toggle("resume", resume);
+  }
+}
+refreshLinks();
+window.addEventListener("pageshow", refreshLinks);
+for (const link of games) {
+  const card = link.parentElement;
+  card.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const r = card.getBoundingClientRect();
+    card.style.setProperty("--rx", (0.5 - (e.clientY-r.top)/r.height)*9 + "deg");
+    card.style.setProperty("--ry", ((e.clientX-r.left)/r.width - 0.5)*13 + "deg");
+  });
+  card.addEventListener("pointerleave", () => card.removeAttribute("style"));
+}
+$("#records").onclick = () => {
+  const records = [getSolitaireRecords(), getSpiderRecords(), getFreecellRecords()];
+  $("#results").replaceChildren(...games.map((link,i) => {
+    const row = document.createElement("article");
+    const info = document.createElement("div");
+    const title = document.createElement("strong");
+    const stats = document.createElement("p");
+    const r = records[i];
+    title.textContent = link.querySelector("h2").textContent;
+    stats.textContent = r.plays ? r.plays+"回中 "+r.clears+"回クリア" : "まだ遊んでいません";
+    if (r.clears) stats.append(document.createElement("br"), "最短 "+formatTime(r.bestTime)+" ／ 最高 "+r.highScore+"点");
+    info.append(title, stats);
+    row.append(link.querySelector("img").cloneNode(), info);
+    return row;
+  }));
+  $("#journal").showModal();
+};
+
+const deck = createStandardDeck({includeJokers:true});
+const gallery = $("#gallery");
+const portrait = $("#portrait");
+let current = 0;
+function display(index) {
+  current = (index + deck.length) % deck.length;
+  const card = deck[current];
+  portrait.src = card.image;
+  portrait.alt = card.label;
+  $("#position").textContent = card.label+"　"+(current+1)+" / "+deck.length;
+  [...$("#suits").children].forEach((b,i) => b.setAttribute("aria-pressed",String(i === Math.floor(current/13))));
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    portrait.animate([{transform:"perspective(700px) rotateY(-55deg)"},{transform:"none"}],{duration:200,easing:"ease-out"});
+}
+["♠","♥","♦","♣","JOKER"].forEach((suit,i) => {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.textContent = suit;
+  if (i === 1 || i === 2) btn.style.color = "var(--red)";
+  btn.onclick = () => display(i*13);
+  $("#suits").append(btn);
+});
+$("#album").onclick = () => { gallery.showModal(); display(current); };
+$("#next").onclick = () => display(current+1);
+$("#prev").onclick = () => display(current-1);
+gallery.onkeydown = e => {
+  if (e.key === "ArrowRight") display(current+1);
+  if (e.key === "ArrowLeft") display(current-1);
+};
+let start;
+portrait.onpointerdown = e => { start = e.clientX; portrait.setPointerCapture(e.pointerId); };
+portrait.onpointerup = e => {
+  if (Math.abs(e.clientX-start)>32) display(current+Math.sign(start-e.clientX));
+};
+document.addEventListener("click", e => {
+  if (e.target.closest("button:not(#sound-button),a")) sound.click();
+  if (e.target instanceof HTMLDialogElement) e.target.close();
+});

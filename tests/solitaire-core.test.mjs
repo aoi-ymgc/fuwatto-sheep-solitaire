@@ -114,4 +114,15 @@ assert.equal(state.score, 15, "Foundationと表返しのスコアを加算");
 assert.equal(game.undo(), true, "表返しを含む移動を戻せる");
 assert.equal(game.getState().tableau[0].at(-1).faceUp, true, "UNDOで移動前の表カードに戻る");
 
+const resumed = new KlondikeSolitaire();
+for (let move = 0; move < 8; move++) resumed.drawStock();
+const top = resumed.getState().waste.at(-1).id;
+resumed.save();
+resumed.newGame();
+assert.equal(resumed.load(), true);
+assert.equal(resumed.getState().waste.at(-1).id, top);
+for (let move = 0; move < 5; move++) assert.equal(resumed.undo(), true);
+assert.equal(resumed.undo(), false);
+assert.equal(resumed.getState().moves, 3);
+resumed.stopTimer();
 console.log("solitaire core tests passed");
