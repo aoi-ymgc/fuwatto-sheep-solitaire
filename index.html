@@ -26,7 +26,7 @@
           <a href="./games/solitaire/" data-game="solitaire">
             <span class="corner" aria-hidden="true">A<b>♥</b></span>
             <span class="star" aria-hidden="true">✦</span>
-            <img src="./assets/characters/sheep_1.png" alt="" draggable="false">
+            <img data-host="H" src="./assets/poses/H_A.webp" alt="" draggable="false">
             <h2>クロンダイク</h2>
             <p>赤と黒を交互に重ねよう</p>
             <span class="play"><span>あそぶ</span><svg class="ico arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></span>
@@ -37,7 +37,7 @@
           <a href="./games/spider/" data-game="spider">
             <span class="corner" aria-hidden="true">A<b>♠</b></span>
             <span class="star" aria-hidden="true">✦</span>
-            <img src="./assets/characters/wolf_1.png" alt="" draggable="false">
+            <img data-host="S" src="./assets/poses/S_A.webp" alt="" draggable="false">
             <h2>スパイダー</h2>
             <p>同じマークで K から A へ</p>
             <span class="play"><span>あそぶ</span><svg class="ico arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></span>
@@ -48,7 +48,7 @@
           <a href="./games/freecell/" data-game="freecell">
             <span class="corner" aria-hidden="true">A<b>♣</b></span>
             <span class="star" aria-hidden="true">✦</span>
-            <img src="./assets/characters/penguin_1.png" alt="" draggable="false">
+            <img data-host="C" src="./assets/poses/C_A.webp" alt="" draggable="false">
             <h2>フリーセル</h2>
             <p>空きマスを使って並べよう</p>
             <span class="play"><span>あそぶ</span><svg class="ico arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></span>
@@ -63,10 +63,11 @@
         <div id="suits"></div>
         <div class="viewer">
           <button type="button" id="prev" aria-label="前のカード">‹</button>
-          <img id="portrait" draggable="false" width="480" height="720" alt="">
+          <button id="portrait" type="button"><span class="leaf"><span class="front"></span><span class="reverse-side"></span></span></button>
           <button type="button" id="next" aria-label="次のカード">›</button>
         </div>
-        <p id="position" aria-live="polite"></p>
+        <div><p id="position" aria-live="polite"></p><p id="flip-caption"></p></div>
+        <section id="art-choices" aria-label="カードの着せ替え"></section>
       </form>
     </dialog>
     <dialog id="journal" aria-labelledby="journal-title">

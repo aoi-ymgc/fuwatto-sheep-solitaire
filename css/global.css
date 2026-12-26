@@ -43,7 +43,18 @@ td:nth-child(n+3){text-align:right}
 @media(max-width:550px){dialog form{padding:24px 17px;gap:14px}dialog li,dialog p{font-size:14px}dialog button{padding:6px 12px;font-size:14px}.ranking-controls{gap:8px}.ranking-controls label{font-size:12px}td,th{padding:7px 4px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 .example{margin:0;padding:13px 4px 8px;text-align:center;background:#f3ead4;border-radius:16px}
-.example img{display:inline-block;width:clamp(47px,9dvh,74px);margin:0 3px;vertical-align:bottom;box-shadow:0 2px 4px #45312136;border-radius:7%}
-.example img:first-child{rotate:-7deg}.example img:nth-child(3){rotate:7deg}
+.example>div{display:inline-block;position:relative;aspect-ratio:2/3;width:clamp(47px,9dvh,74px);margin:0 3px;vertical-align:bottom;box-shadow:0 2px 4px #45312136;border-radius:7%}
+.example>div:first-child{rotate:-7deg}.example>div:nth-child(3){rotate:7deg}
 .example figcaption{font-size:13px;margin-top:9px}
 @media(max-height:480px){.example{display:none}}
+
+.character{position:absolute;left:9%;width:82%;top:23%;height:54%;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.art-picker{display:grid;gap:12px}
+.faces,.backs{display:flex;gap:7px}
+.art-picker button{font-size:14px;flex:1;min-width:0;min-height:40px;padding:4px;border-radius:14px;border-color:#cbbda6;box-shadow:0 2px #cbbda6}
+.art-picker button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 2px var(--ink);background:#ffe399}
+.backs button{flex-direction:column;gap:3px;font-size:clamp(11px,3vw,13px);padding:7px 1px 5px}
+.backs span{height:clamp(45px,7dvh,74px);aspect-ratio:2/3;display:block;border-radius:7%;box-shadow:0 1px 2px #4c2f2a47}
+.sample{display:flex;justify-content:center;gap:13px;align-items:center;padding:8px}
+.sample>div{position:relative;aspect-ratio:2/3;height:min(23dvh,185px,46vw);box-shadow:0 4px 8px #58351433;rotate:-7deg;border-radius:8%}
+.sample>div+div{rotate:7deg;background:var(--back)}

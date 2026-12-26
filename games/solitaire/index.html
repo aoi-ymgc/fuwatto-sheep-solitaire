@@ -14,8 +14,9 @@
     <main>
       <header>
         <a class="home" href="../../" aria-label="広場へ戻る"><svg class="ico home" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 11 12 3l10 8m-17-2v12h5v-7h4v7h5V9"/></svg></a>
-        <img class="buddy" src="../../assets/characters/sheep_1.png" alt="">
+        <img class="buddy" src="../../assets/poses/H_A.webp" alt="">
         <h1>クロンダイク <small id="difficulty-label"></small></h1>
+        <button id="placement" type="button" aria-label="タップ時の置き方を切り替える"></button>
         <button id="sound-button" type="button" aria-label="効果音を切り替える"><svg class="ico sound" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zm13-1q4 4 0 8m3-11q6 7 0 14"/></svg><svg class="ico off" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zm13 0 6 6m0-6-6 6"/></svg></button>
         <button id="menu-button" type="button" aria-label="メニュー"><svg class="ico menu" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
       </header>
@@ -71,16 +72,16 @@
       <form method="dialog"><h2>新しいゲームを始めますか？</h2><p>今の盤面は新しい配札に置き換わります。</p><div class="modal-actions"><button value="cancel">続ける</button><button value="confirm" class="button--primary">新しく始める</button></div></form>
     </dialog>
     <dialog id="menu-modal" class="game-modal">
-      <form method="dialog"><button class="modal-close" value="cancel" aria-label="メニューを閉じる">×</button><h2>メニュー</h2><button type="button" id="large-type" aria-pressed="false">数字を大きく</button><button type="button" id="how-to-button">遊び方</button><button type="button" id="difficulty-button">難易度を選ぶ</button><button type="button" id="ranking-button">ランキング</button><button type="button" id="menu-new-game">新しいゲーム</button><a href="../../">広場へ戻る</a></form>
+      <form method="dialog"><button class="modal-close" value="cancel" aria-label="メニューを閉じる">×</button><h2>メニュー</h2><button type="button" id="art-button">カードの着せ替え</button><button type="button" id="large-type" aria-pressed="false">数字を大きく</button><button type="button" id="how-to-button">遊び方</button><button type="button" id="difficulty-button">難易度を選ぶ</button><button type="button" id="ranking-button">ランキング</button><button type="button" id="menu-new-game">新しいゲーム</button><a href="../../">広場へ戻る</a></form>
     </dialog>
     <dialog id="how-to-modal" class="game-modal">
-      <form method="dialog"><button class="modal-close" value="close" aria-label="遊び方を閉じる">×</button><h2>遊び方</h2><p class="tip">タップで自動移動。置く場所を選ぶにはドラッグ。 </p><ul><li>場札は赤・黒を交互に、数字をひとつずつ下げて重ねます。</li><li>空いた列には K から始まるカードだけを置けます。</li><li>組札は同じスートで A から K まで順に重ねます。</li><li>すべての組札を完成させるとクリアです。</li></ul></form>
+      <form method="dialog"><button class="modal-close" value="close" aria-label="遊び方を閉じる">×</button><h2>遊び方</h2><p class="tip">札を長押しすると拡大。指を離してから、光った場所をタップして置けます。ドラッグでも動かせます。画面上部のボタンで、自動で置くか毎回選ぶかを切り替えられます。</p><ul><li>場札は赤・黒を交互に、数字をひとつずつ下げて重ねます。</li><li>空いた列には K から始まるカードだけを置けます。</li><li>組札は同じスートで A から K まで順に重ねます。</li><li>すべての組札を完成させるとクリアです。</li></ul></form>
     </dialog>
     <dialog id="difficulty-modal" class="game-modal difficulty-modal">
       <form method="dialog"><button class="modal-close" value="cancel" aria-label="難易度選択を閉じる">×</button><h2>難易度を選ぶ</h2><p>選択すると新しいゲームを開始します。</p><button type="button" data-difficulty="beginner"><strong>BEGINNER</strong><span>場札はすべて表向き・1枚めくり・山札は何度でも再利用</span></button><button type="button" data-difficulty="easy"><strong>EASY</strong><span>1枚めくり・山札は何度でも再利用</span></button><button type="button" data-difficulty="normal"><strong>NORMAL</strong><span>3枚めくり・山札は何度でも再利用</span></button><button type="button" data-difficulty="hard"><strong>HARD</strong><span>3枚めくり・山札の再利用は3回まで</span></button></form>
     </dialog>
     <dialog id="clear-modal" class="game-modal clear-modal">
-      <form method="dialog"><img class="winner" src="../../assets/characters/sheep_1.png" alt=""><h2>クリア！</h2><dl><div><dt>時間</dt><dd id="clear-time">00:00</dd></div><div><dt>手数</dt><dd id="clear-moves">0</dd></div><div><dt>スコア</dt><dd id="clear-score">0</dd></div></dl><p id="record-message"></p><div class="modal-actions modal-actions--center"><button type="button" id="submit-ranking-button">ランキングに登録</button><button value="new-game" class="button--primary">続けて遊ぶ</button></div></form>
+      <form method="dialog"><img class="winner" src="../../assets/poses/H_9.webp" alt=""><h2>クリア！</h2><dl><div><dt>時間</dt><dd id="clear-time">00:00</dd></div><div><dt>手数</dt><dd id="clear-moves">0</dd></div><div><dt>スコア</dt><dd id="clear-score">0</dd></div></dl><p id="record-message"></p><div class="modal-actions modal-actions--center"><button type="button" id="submit-ranking-button">ランキングに登録</button><button value="new-game" class="button--primary">続けて遊ぶ</button></div></form>
     </dialog>
     <dialog id="ranking-entry-modal" class="game-modal ranking-entry-modal">
       <form id="ranking-entry-form"><button type="button" class="modal-close" id="ranking-entry-close" aria-label="登録を閉じる">×</button><p class="eyebrow">RANKING ENTRY</p><h2>スコアを登録</h2><p id="ranking-entry-summary"></p><label class="ranking-name-field"><span>表示名 <small>空欄なら動物の名前で登録します</small></span><input id="ranking-name" name="name" maxlength="20" autocomplete="nickname" placeholder="ななしのひつじ" /></label><p class="ranking-feedback" id="ranking-submit-message" role="status"></p><div class="modal-actions"><button type="button" id="ranking-entry-cancel">あとで</button><button type="submit" class="button--primary" id="ranking-submit">登録する</button></div></form>
